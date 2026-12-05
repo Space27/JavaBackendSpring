@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jdk-alpine as build
+FROM eclipse-temurin:21-jdk-alpine AS build
 ENV RELEASE=21
 
 WORKDIR /opt/build
@@ -15,7 +15,7 @@ RUN $JAVA_HOME/bin/jlink \
          --compress=2 \
          --output jdk
 
-FROM alpine:3.14
+FROM alpine:3.25
 
 ARG BUILD_PATH=/opt/build
 ENV JAVA_HOME=/opt/jdk
@@ -37,4 +37,4 @@ ENV DELAY_TYPE=fixed
 
 EXPOSE 8090 8091
 
-ENTRYPOINT ["java", "-Dspring.profiles.active=docker", "org.springframework.boot.loader.launch.JarLauncher"]
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

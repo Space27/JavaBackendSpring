@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jdk-alpine as build
+FROM eclipse-temurin:21-jdk-alpine AS build
 ENV RELEASE=21
 
 WORKDIR /opt/build
@@ -15,7 +15,7 @@ RUN $JAVA_HOME/bin/jlink \
          --compress=2 \
          --output jdk
 
-FROM alpine:3.14
+FROM alpine:3.25
 
 ARG BUILD_PATH=/opt/build
 ENV JAVA_HOME=/opt/jdk
@@ -26,9 +26,6 @@ USER nonroot
 
 WORKDIR /opt/workspace
 
-COPY migrations ./data/migrations
-COPY prometheus.yml ./data
-
 COPY --from=build $BUILD_PATH/jdk $JAVA_HOME
 COPY --from=build $BUILD_PATH/spring-boot-loader/ ./
 COPY --from=build $BUILD_PATH/dependencies/ ./
@@ -37,11 +34,7 @@ COPY --from=build $BUILD_PATH/application/ ./
 ENV DATABASE_ACCESS_TYPE=jdbc
 ENV DELAY_TYPE=fixed
 ENV USE_QUEUE=false
-ENV SPRING_DATASOURCE_DB=scrapper
-ENV SPRING_DATASOURCE_USERNAME=postgres
-ENV SPRING_DATASOURCE_PASSWORD=postgres
 
 EXPOSE 8080 8081
-VOLUME ["/opt/workspace/data"]
 
-ENTRYPOINT ["java", "-Dspring.profiles.active=docker", "org.springframework.boot.loader.launch.JarLauncher"]
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
