@@ -1,6 +1,7 @@
 package edu.java.bot.service.command;
 
 import com.pengrad.telegrambot.model.Chat;
+import com.pengrad.telegrambot.model.LinkPreviewOptions;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import edu.java.bot.service.LinkService;
@@ -31,19 +32,15 @@ public class UntrackCommand implements Command {
         String result;
         Optional<URI> uri = MessageParserUtil.getURI(update.message());
 
-        if (uri.isPresent()) {
-            result = switch (linkService.removeLink(chat.id(), uri.get())) {
-                case OK -> String.format(COMMON_MESSAGE, uri.get());
-                case CHAT_NOT_EXISTS -> NOT_STARTED;
-                case LINK_NOT_TRACKING -> NOT_TRACKING_LINK;
-                default -> UNEXPECTED_ERROR;
-            };
-        } else {
-            result = NOT_VALID_LINK;
-        }
+        result = uri.map(value -> switch (linkService.removeLink(chat.id(), value)) {
+            case OK -> String.format(COMMON_MESSAGE, value);
+            case CHAT_NOT_EXISTS -> NOT_STARTED;
+            case LINK_NOT_TRACKING -> NOT_TRACKING_LINK;
+            default -> UNEXPECTED_ERROR;
+        }).orElse(NOT_VALID_LINK);
 
-        return new SendMessage(chat.id(), result)
-            .disableWebPagePreview(true);
+        return new SendMessage(chat.id().longValue(), result)
+            .linkPreviewOptions(new LinkPreviewOptions().isDisabled(true));
     }
 
     @Override

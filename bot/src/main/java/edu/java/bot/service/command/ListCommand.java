@@ -1,6 +1,7 @@
 package edu.java.bot.service.command;
 
 import com.pengrad.telegrambot.model.Chat;
+import com.pengrad.telegrambot.model.LinkPreviewOptions;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.model.request.ParseMode;
 import com.pengrad.telegrambot.request.SendMessage;
@@ -38,8 +39,8 @@ public class ListCommand implements Command {
                 .collect(Collectors.joining("\n"));
         }
 
-        return new SendMessage(chat.id(), result)
-            .disableWebPagePreview(true)
+        return new SendMessage(chat.id().longValue(), result)
+            .linkPreviewOptions(new LinkPreviewOptions().isDisabled(true))
             .parseMode(ParseMode.Markdown);
     }
 

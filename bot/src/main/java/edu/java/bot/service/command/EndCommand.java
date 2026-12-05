@@ -29,7 +29,7 @@ public class EndCommand implements Command {
             result = NOT_REGISTERED;
         }
 
-        return new SendMessage(chat.id(), result);
+        return new SendMessage(chat.id().longValue(), result);
     }
 
     @Override

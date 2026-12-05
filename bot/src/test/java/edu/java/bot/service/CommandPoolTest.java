@@ -1,6 +1,7 @@
 package edu.java.bot.service;
 
 import com.pengrad.telegrambot.model.Chat;
+import com.pengrad.telegrambot.model.LinkPreviewOptions;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.model.request.ParseMode;
@@ -83,7 +84,7 @@ class CommandPoolTest {
         SendMessage result = commandPool.process(update);
 
         SendMessage expected = new SendMessage(0L, "У Вас нет отслеживаемых ссылок!")
-            .disableWebPagePreview(true)
+            .linkPreviewOptions(new LinkPreviewOptions().isDisabled(true))
             .parseMode(ParseMode.Markdown);
 
         assertThat(result.toWebhookResponse())
@@ -99,7 +100,7 @@ class CommandPoolTest {
         SendMessage result = commandPool.process(update);
 
         SendMessage expected = new SendMessage(0L, "*Список ссылок*\n\n- first\n- second")
-            .disableWebPagePreview(true)
+            .linkPreviewOptions(new LinkPreviewOptions().isDisabled(true))
             .parseMode(ParseMode.Markdown);
 
         assertThat(result.toWebhookResponse())
@@ -190,7 +191,7 @@ class CommandPoolTest {
 
         SendMessage expected =
             new SendMessage(0L, "Начато отслеживание ссылки https://www.youtube.com/watch?v=4i2ifGa5n0o")
-                .disableWebPagePreview(true);
+                .linkPreviewOptions(new LinkPreviewOptions().isDisabled(true));
 
         assertThat(result.toWebhookResponse())
             .isEqualTo(expected.toWebhookResponse());
@@ -204,7 +205,7 @@ class CommandPoolTest {
         SendMessage result = commandPool.process(update);
 
         SendMessage expected = new SendMessage(0L, "Ссылка введена в неправильном формате!")
-            .disableWebPagePreview(true);
+            .linkPreviewOptions(new LinkPreviewOptions().isDisabled(true));
 
         assertThat(result.toWebhookResponse())
             .isEqualTo(expected.toWebhookResponse());
@@ -221,7 +222,7 @@ class CommandPoolTest {
 
         SendMessage expected =
             new SendMessage(0L, "Прекращено отслеживание ссылки https://www.youtube.com/watch?v=4i2ifGa5n0o")
-                .disableWebPagePreview(true);
+                .linkPreviewOptions(new LinkPreviewOptions().isDisabled(true));
 
         assertThat(result.toWebhookResponse())
             .isEqualTo(expected.toWebhookResponse());
@@ -237,7 +238,7 @@ class CommandPoolTest {
 
         SendMessage expected =
             new SendMessage(0L, "Данная ссылка не отслеживается!")
-                .disableWebPagePreview(true);
+                .linkPreviewOptions(new LinkPreviewOptions().isDisabled(true));
 
         assertThat(result.toWebhookResponse())
             .isEqualTo(expected.toWebhookResponse());
@@ -252,7 +253,7 @@ class CommandPoolTest {
 
         SendMessage expected =
             new SendMessage(0L, "Ссылка введена в неправильном формате!")
-                .disableWebPagePreview(true);
+                .linkPreviewOptions(new LinkPreviewOptions().isDisabled(true));
 
         assertThat(result.toWebhookResponse())
             .isEqualTo(expected.toWebhookResponse());

@@ -24,7 +24,7 @@ app:
 
 api:
   bot:
-    baseurl: http://localhost:8090
+    baseurl: ${BOT_BASE_URL:http://localhost:8090}
   github:
     baseurl: https://api.github.com/
   stackoverflow:
@@ -34,7 +34,7 @@ spring:
   application:
     name: scrapper
   datasource:
-    url: jdbc:postgresql://localhost:5432/${SPRING_DATASOURCE_DB:scrapper}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/scrapper}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
     password: ${SPRING_DATASOURCE_PASSWORD:postgres}
   jpa:
@@ -45,7 +45,7 @@ spring:
   liquibase:
     enabled: false
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -70,7 +70,7 @@ springdoc:
     path: '/swagger-ui'
     configUrl: '/api-docs/swagger-config'
     urls:
-      - name: My Custom API
+      - name: Scrapper API
         url: '/api-docs'
 
 management:
@@ -94,17 +94,3 @@ management:
       enabled: true
     prometheus:
       enabled: true
-
----
-spring:
-  config:
-    activate:
-      on-profile: docker
-  datasource:
-    url: jdbc:postgresql://host.docker.internal:5432/scrapper
-  kafka:
-    bootstrap-servers: host.docker.internal:29092
-
-api:
-  bot:
-    baseurl: http://host.docker.internal:8090

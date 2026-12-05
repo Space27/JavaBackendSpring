@@ -40,6 +40,6 @@ public class CommandPool {
             }
         }
 
-        return new SendMessage(update.message().chat().id(), NO_SUPPORT_MESSAGE);
+        return new SendMessage(update.message().chat().id().longValue(), NO_SUPPORT_MESSAGE);
     }
 }

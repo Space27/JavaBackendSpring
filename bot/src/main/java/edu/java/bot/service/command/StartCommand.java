@@ -29,7 +29,7 @@ public class StartCommand implements Command {
             result = ALREADY_REGISTERED;
         }
 
-        return new SendMessage(chat.id(), result);
+        return new SendMessage(chat.id().longValue(), result);
     }
 
     @Override

@@ -6,25 +6,25 @@ import edu.java.scrapper.controller.linksApi.exception.LinkAlreadyExistsExceptio
 import edu.java.scrapper.controller.linksApi.exception.LinkNotFoundException;
 import edu.java.scrapper.controller.request.AddLinkRequest;
 import edu.java.scrapper.controller.request.RemoveLinkRequest;
-import edu.java.scrapper.domain.dto.Link;
 import edu.java.scrapper.controller.response.LinkResponse;
 import edu.java.scrapper.controller.response.ListLinkResponse;
+import edu.java.scrapper.domain.dto.Link;
 import edu.java.scrapper.service.RateLimitService;
 import edu.java.scrapper.service.daoService.LinkService;
 import edu.java.scrapper.service.linkUpdateService.clientUpdate.ClientUpdater;
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
-import java.net.URI;
-import java.time.OffsetDateTime;
-import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -38,9 +38,9 @@ class LinksControllerTest {
     @Autowired
     MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     LinkService linkService;
-    @MockBean
+    @MockitoBean
     ClientUpdater clientUpdater;
 
     @Test
@@ -138,9 +138,11 @@ class LinksControllerTest {
             new Link(1L, URI.create("https://gist.github.com/"), OffsetDateTime.now(), OffsetDateTime.now()),
             new Link(2L, URI.create("https://github.com/"), OffsetDateTime.now(), OffsetDateTime.now())
         );
-        ListLinkResponse expected = new ListLinkResponse(links.stream()
-            .map(link -> new LinkResponse(link.id(), link.url()))
-            .toList(), links.size());
+        ListLinkResponse expected = new ListLinkResponse(
+            links.stream()
+                .map(link -> new LinkResponse(link.id(), link.url()))
+                .toList(), links.size()
+        );
         Mockito.when(linkService.listAll(any())).thenReturn(links);
 
         mockMvc.perform(get("/links")
@@ -250,9 +252,9 @@ class LinksControllerTest {
         }
 
         mockMvc.perform(get("/links")
-            .remoteAddress("139.56.211.186")
-            .header("Tg-Chat-Id", 1)
-            .accept(MediaType.APPLICATION_JSON))
+                .remoteAddress("139.56.211.186")
+                .header("Tg-Chat-Id", 1)
+                .accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isTooManyRequests());
     }
 

@@ -1,15 +1,22 @@
 services:
   bot:
     image: ghcr.io/space27/javabackendspring/bot:master
+    build:
+      context: .
+      dockerfile: bot.Dockerfile
     environment:
       TELEGRAM_API_KEY: ${TELEGRAM_API_KEY}
+      SCRAPPER_BASE_URL: http://scrapper:8080
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:19092
+      USE_QUEUE: ${USE_QUEUE:-false}
+      DELAY_TYPE: ${DELAY_TYPE:-fixed}
     ports:
       - "8090:8090"
       - "8091:8091"
     networks:
       - backend
     healthcheck:
-      test: nc -z localhost 8090 || exit -1
+      test: [ "CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:8091/health || exit 1" ]
       start_period: 10s
       interval: 2s
       timeout: 5s
@@ -17,18 +24,30 @@ services:
     depends_on:
       scrapper:
         condition: service_healthy
+      grafana:
+        condition: service_started
 
   scrapper:
     image: ghcr.io/space27/javabackendspring/scrapper:master
+    build:
+      context: .
+      dockerfile: scrapper.Dockerfile
     ports:
       - "8080:8080"
       - "8081:8081"
     networks:
       - backend
     environment:
-      DATABASE_ACCESS_TYPE: jooq
+      BOT_BASE_URL: http://bot:8090
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgresql:5432/scrapper
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:19092
+      DATABASE_ACCESS_TYPE: ${DATABASE_ACCESS_TYPE:-jooq}
+      USE_QUEUE: ${USE_QUEUE:-false}
+      DELAY_TYPE: ${DELAY_TYPE:-fixed}
     healthcheck:
-      test: nc -z localhost 8080 || exit -1
+      test: [ "CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:8081/health || exit 1" ]
       start_period: 10s
       interval: 2s
       timeout: 5s
@@ -36,15 +55,11 @@ services:
     depends_on:
       liquibase-migrations:
         condition: service_completed_successfully
-
-  files:
-    image: ghcr.io/space27/javabackendspring/scrapper:master
-    volumes:
-      - ./:/opt/mount
-    entrypoint: cp -r /opt/workspace/data/. /opt/mount
+      grafana:
+        condition: service_started
 
   postgresql:
-    image: postgres:16
+    image: postgres:18-alpine
     ports:
       - "5432:5432"
     environment:
@@ -52,17 +67,20 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     volumes:
-      - postgresql:/var/lib/postgresql/data
+      - postgresql:/var/lib/postgresql
     networks:
       - backend
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready", "--quiet" ]
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d scrapper -q" ]
       interval: 1s
       timeout: 5s
       retries: 10
 
   liquibase-migrations:
-    image: liquibase/liquibase:4.25
+    image: ghcr.io/space27/javabackendspring/migrations:master
+    build:
+      context: .
+      dockerfile: migrations.Dockerfile
     depends_on:
       postgresql:
         condition: service_healthy
@@ -73,60 +91,47 @@ services:
       - --username=postgres
       - --password=postgres
       - update
-    volumes:
-      - ./migrations:/liquibase/changelog
     networks:
       - backend
 
-  zoo:
-    image: confluentinc/cp-zookeeper:7.3.2
-    hostname: zoo
-    container_name: zoo
-    ports:
-      - "2181:2181"
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_SERVER_ID: 1
-      ZOOKEEPER_SERVERS: zoo1:2888:3888
-    volumes:
-      - zoo_data:/var/lib/zookeeper/data
-      - zoo_log:/var/lib/zookeeper/log
-
   kafka1:
-    image: confluentinc/cp-kafka:7.3.2
+    image: confluentinc/cp-kafka:8.4.1
+    profiles:
+      - kafka
     hostname: kafka1
     container_name: kafka1
     ports:
       - "9092:9092"
-      - "29092:29092"
       - "9999:9999"
     environment:
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka1:19092,EXTERNAL://${DOCKER_HOST_IP:-127.0.0.1}:9092,DOCKER://host.docker.internal:29092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,DOCKER:PLAINTEXT
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:19092,EXTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka1:19092,EXTERNAL://${DOCKER_HOST_IP:-127.0.0.1}:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
-      KAFKA_ZOOKEEPER_CONNECT: "zoo:2181"
-      KAFKA_BROKER_ID: 1
-      KAFKA_LOG4J_LOGGERS: "kafka.controller=INFO,kafka.producer.async.DefaultEventHandler=INFO,state.change.logger=INFO"
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_JMX_PORT: 9999
       KAFKA_JMX_HOSTNAME: ${DOCKER_HOST_IP:-127.0.0.1}
-      KAFKA_AUTHORIZER_CLASS_NAME: kafka.security.authorizer.AclAuthorizer
-      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "true"
     volumes:
       - kafka1:/var/lib/kafka/data
+    networks:
+      - backend
     healthcheck:
-      test: nc -z localhost 9092 || exit -1
-      start_period: 5s
-      interval: 1s
-      timeout: 5s
+      test: [ "CMD-SHELL", "kafka-broker-api-versions --bootstrap-server kafka1:19092 > /dev/null 2>&1 || exit 1" ]
+      start_period: 15s
+      interval: 5s
+      timeout: 10s
       retries: 10
-    depends_on:
-      - zoo
 
   grafana:
-    image: grafana/grafana-oss:10.1.9
+    image: grafana/grafana-oss:12.4.2
     container_name: grafana
     hostname: grafana
     environment:
@@ -134,6 +139,13 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=admin
     ports:
       - "3000:3000"
+    configs:
+      - source: grafana_datasource
+        target: /etc/grafana/provisioning/datasources/prometheus.yml
+      - source: grafana_dashboards_provider
+        target: /etc/grafana/provisioning/dashboards/dashboards.yml
+      - source: grafana_dashboard_link_tracker
+        target: /var/lib/grafana/dashboards/link-tracker.json
     volumes:
       - grafana_storage:/var/lib/grafana
     networks:
@@ -149,13 +161,15 @@ services:
         condition: service_healthy
 
   prometheus:
-    image: prom/prometheus:v2.51.0
+    image: prom/prometheus:v3.16.0
     container_name: prometheus
     hostname: prometheus
     ports:
       - "9090:9090"
+    configs:
+      - source: prometheus_config
+        target: /etc/prometheus/prometheus.yml
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
       - prometheus:/prometheus
     networks:
       - backend
@@ -166,10 +180,136 @@ services:
       timeout: 5s
       retries: 10
 
+configs:
+  prometheus_config:
+    content: |
+      global:
+        scrape_interval: 15s
+
+      scrape_configs:
+        - job_name: 'link-updater'
+          scrape_interval: 5s
+          metrics_path: '/metrics'
+          static_configs:
+            - targets: [ 'scrapper:8081', 'bot:8091' ]
+
+  grafana_datasource:
+    content: |
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          uid: prometheus
+          type: prometheus
+          access: proxy
+          url: http://prometheus:9090
+          isDefault: true
+          editable: true
+
+  grafana_dashboards_provider:
+    content: |
+      apiVersion: 1
+      providers:
+        - name: Link Tracker
+          orgId: 1
+          folder: ''
+          type: file
+          disableDeletion: false
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards
+
+  grafana_dashboard_link_tracker:
+    content: |
+      {
+        "uid": "link-tracker",
+        "title": "Link Tracker",
+        "schemaVersion": 38,
+        "version": 1,
+        "refresh": "5s",
+        "time": { "from": "now-30m", "to": "now" },
+        "templating": {
+          "list": [
+            {
+              "name": "application",
+              "label": "application",
+              "type": "query",
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "query": "label_values(jvm_memory_used_bytes, application)",
+              "includeAll": true,
+              "multi": true,
+              "refresh": 2,
+              "current": { "selected": true, "text": "All", "value": "$$__all" }
+            }
+          ]
+        },
+        "panels": [
+          {
+            "id": 1,
+            "type": "timeseries",
+            "title": "Количество обработанных сообщений",
+            "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "options": { "legend": { "showLegend": false } },
+            "fieldConfig": { "defaults": { "custom": { "fillOpacity": 15 } } },
+            "targets": [
+              {
+                "refId": "A",
+                "expr": "proceed_messages_total"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "type": "timeseries",
+            "title": "Среднее время HTTP-ответа",
+            "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "options": { "legend": { "showLegend": true, "placement": "right" } },
+            "fieldConfig": { "defaults": { "unit": "s", "custom": { "fillOpacity": 15, "gradientMode": "opacity" } } },
+            "targets": [
+              {
+                "refId": "A",
+                "expr": "increase(http_server_requests_seconds_sum{application=~\"$$application\"}[10m]) / increase(http_server_requests_seconds_count{application=~\"$$application\"}[10m])",
+                "legendFormat": "{{method}}-{{status}}-{{uri}}"
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "type": "timeseries",
+            "title": "Скорость gc-аллокаций",
+            "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "options": { "legend": { "showLegend": false } },
+            "fieldConfig": { "defaults": { "unit": "Bps", "custom": { "fillOpacity": 15 } } },
+            "targets": [
+              {
+                "refId": "A",
+                "expr": "sum by(job) (rate(jvm_gc_memory_allocated_bytes_total{application=~\"$$application\"}[5m]))"
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "type": "timeseries",
+            "title": "Количество используемой памяти",
+            "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "options": { "legend": { "showLegend": true, "placement": "right" } },
+            "fieldConfig": { "defaults": { "unit": "bytes", "custom": { "fillOpacity": 15, "gradientMode": "opacity" } } },
+            "targets": [
+              {
+                "refId": "A",
+                "expr": "sum by(area) (jvm_memory_used_bytes{application=~\"$$application\"})",
+                "legendFormat": "{{area}}"
+              }
+            ]
+          }
+        ]
+      }
+
 volumes:
   postgresql: { }
-  zoo_data: { }
-  zoo_log: { }
   kafka1: { }
   grafana_storage: { }
   prometheus: { }

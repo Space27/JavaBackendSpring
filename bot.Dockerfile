@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jdk-alpine as build
+FROM eclipse-temurin:21-jdk-alpine AS build
 ENV RELEASE=21
 
 WORKDIR /opt/build
@@ -15,11 +15,11 @@ RUN $JAVA_HOME/bin/jlink \
          --compress=2 \
          --output jdk
 
-FROM alpine:3.14
+FROM alpine:3.25
 
 ARG BUILD_PATH=/opt/build
 ENV JAVA_HOME=/opt/jdk
-ENV PATH "${JAVA_HOME}/bin:${PATH}"
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
 
 RUN addgroup nonrootgroup; adduser  --ingroup nonrootgroup --disabled-password nonroot
 USER nonroot
@@ -31,10 +31,9 @@ COPY --from=build $BUILD_PATH/spring-boot-loader/ ./
 COPY --from=build $BUILD_PATH/dependencies/ ./
 COPY --from=build $BUILD_PATH/application/ ./
 
-ENV TELEGRAM_API_KEY=${TELEGRAM_API_KEY}
 ENV USE_QUEUE=false
 ENV DELAY_TYPE=fixed
 
 EXPOSE 8090 8091
 
-ENTRYPOINT ["java", "-Dspring.profiles.active=docker", "org.springframework.boot.loader.launch.JarLauncher"]
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
