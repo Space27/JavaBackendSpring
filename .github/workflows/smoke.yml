@@ -29,6 +29,8 @@ jobs:
     name: Docker Compose Smoke Test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      TELEGRAM_API_KEY: "000000:smoke-test-token"
 
     steps:
       - uses: actions/checkout@v7
@@ -43,8 +45,6 @@ jobs:
         run: mvn -B package -DskipTests
 
       - name: Start full stack with Docker Compose
-        env:
-          TELEGRAM_API_KEY: "000000:smoke-test-token"
         run: docker compose --profile kafka up -d --build --wait --wait-timeout 180
 
       - name: Verify services health, API, metrics, and Grafana dashboard
@@ -52,24 +52,24 @@ jobs:
           set -euo pipefail
 
           echo "Checking Scrapper Actuator health & metrics..."
-          curl -fsS http://localhost:8081/health | grep -q '"status":"UP"'
+          curl -fsS http://localhost:8081/health | grep -Eq '"status"\s*:\s*"UP"'
           curl -fsS http://localhost:8081/metrics | grep -q 'jvm_memory_used_bytes'
 
           echo "Checking Bot Actuator health & metrics..."
-          curl -fsS http://localhost:8091/health | grep -q '"status":"UP"'
+          curl -fsS http://localhost:8091/health | grep -Eq '"status"\s*:\s*"UP"'
           curl -fsS http://localhost:8091/metrics | grep -q 'proceed_messages_total'
 
           echo "Checking Scrapper REST API + PostgreSQL round-trip..."
           curl -fsS -X POST http://localhost:8080/tg-chat/12345
-          curl -fsS -H "Tg-Chat-Id: 12345" http://localhost:8080/links | grep -q '"size":0'
+          curl -fsS -H "Tg-Chat-Id: 12345" http://localhost:8080/links | grep -Eq '"size"\s*:\s*0'
           curl -fsS -X DELETE http://localhost:8080/tg-chat/12345
 
           echo "Checking Prometheus readiness..."
           curl -fsS http://localhost:9090/-/ready
 
           echo "Checking Grafana health & provisioned dashboard..."
-          curl -fsS http://localhost:3000/api/health | grep -q '"database": "ok"'
-          curl -fsS -u admin:admin http://localhost:3000/api/dashboards/uid/link-tracker | grep -q '"uid":"link-tracker"'
+          curl -fsS http://localhost:3000/api/health | grep -Eq '"database"\s*:\s*"ok"'
+          curl -fsS -u admin:admin http://localhost:3000/api/dashboards/uid/link-tracker | grep -Eq '"uid"\s*:\s*"link-tracker"'
 
           echo "All smoke checks passed!"
 
