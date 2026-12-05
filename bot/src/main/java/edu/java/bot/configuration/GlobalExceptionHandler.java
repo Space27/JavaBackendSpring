@@ -10,7 +10,6 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -20,7 +19,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({MethodArgumentNotValidException.class, HandlerMethodValidationException.class,
         HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
-    public ResponseEntity<ApiErrorResponse> handle(Exception ex, WebRequest request) {
+    public ResponseEntity<ApiErrorResponse> handle(Exception ex) {
         ApiErrorResponse apiErrorResponse = new ApiErrorResponse(
             "Некорректные параметры запроса",
             String.valueOf(HttpStatus.BAD_REQUEST.value()),
@@ -34,10 +33,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({TooManyRequestsException.class})
-    public ResponseEntity<ApiErrorResponse> handleTooManyRequestsException(
-        TooManyRequestsException ex,
-        WebRequest request
-    ) {
+    public ResponseEntity<ApiErrorResponse> handleTooManyRequestsException(TooManyRequestsException ex) {
         ApiErrorResponse apiErrorResponse = new ApiErrorResponse(
             "Превышено допустимое число запросов. Попробуйте позже",
             String.valueOf(HttpStatus.TOO_MANY_REQUESTS.value()),

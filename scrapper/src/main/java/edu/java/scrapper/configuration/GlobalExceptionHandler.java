@@ -16,7 +16,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -27,7 +26,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({MethodArgumentNotValidException.class, HandlerMethodValidationException.class,
         HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
         MissingRequestHeaderException.class})
-    public ResponseEntity<ApiErrorResponse> handleInputErrors(Exception ex, WebRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleInputErrors(Exception ex) {
         ApiErrorResponse apiErrorResponse = new ApiErrorResponse(
             "Некорректные параметры запроса",
             String.valueOf(HttpStatus.BAD_REQUEST.value()),
@@ -41,7 +40,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({ChatNotFoundException.class})
-    public ResponseEntity<ApiErrorResponse> handleChatNotFoundException(ChatNotFoundException ex, WebRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleChatNotFoundException(ChatNotFoundException ex) {
         ApiErrorResponse apiErrorResponse = new ApiErrorResponse(
             "Чат не существует",
             String.valueOf(HttpStatus.NOT_FOUND.value()),
@@ -55,10 +54,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({ChatNotExistsException.class})
-    public ResponseEntity<ApiErrorResponse> handleChatNotExistsException(
-        ChatNotExistsException ex,
-        WebRequest request
-    ) {
+    public ResponseEntity<ApiErrorResponse> handleChatNotExistsException(ChatNotExistsException ex) {
         ApiErrorResponse apiErrorResponse = new ApiErrorResponse(
             "Нельзя получить доступ к чату",
             String.valueOf(HttpStatus.NOT_ACCEPTABLE.value()),
@@ -72,10 +68,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({ChatAlreadyExistsException.class})
-    public ResponseEntity<ApiErrorResponse> handleChatAlreadyExistsException(
-        ChatAlreadyExistsException ex,
-        WebRequest request
-    ) {
+    public ResponseEntity<ApiErrorResponse> handleChatAlreadyExistsException(ChatAlreadyExistsException ex) {
         ApiErrorResponse apiErrorResponse = new ApiErrorResponse(
             "Чат уже зарегистрирован",
             String.valueOf(HttpStatus.CONFLICT.value()),
@@ -89,10 +82,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({LinkAlreadyExistsException.class})
-    public ResponseEntity<ApiErrorResponse> handleLinkAlreadyExistsException(
-        LinkAlreadyExistsException ex,
-        WebRequest request
-    ) {
+    public ResponseEntity<ApiErrorResponse> handleLinkAlreadyExistsException(LinkAlreadyExistsException ex) {
         ApiErrorResponse apiErrorResponse = new ApiErrorResponse(
             "Ссылка уже добавлена",
             String.valueOf(HttpStatus.CONFLICT.value()),
@@ -106,7 +96,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({LinkNotFoundException.class})
-    public ResponseEntity<ApiErrorResponse> handleLinkNotFoundException(LinkNotFoundException ex, WebRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleLinkNotFoundException(LinkNotFoundException ex) {
         ApiErrorResponse apiErrorResponse = new ApiErrorResponse(
             "Ссылка не найдена",
             String.valueOf(HttpStatus.NOT_FOUND.value()),
@@ -120,10 +110,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({TooManyRequestsException.class})
-    public ResponseEntity<ApiErrorResponse> handleTooManyRequestsException(
-        TooManyRequestsException ex,
-        WebRequest request
-    ) {
+    public ResponseEntity<ApiErrorResponse> handleTooManyRequestsException(TooManyRequestsException ex) {
         ApiErrorResponse apiErrorResponse = new ApiErrorResponse(
             "Превышено допустимое число запросов. Попробуйте позже",
             String.valueOf(HttpStatus.TOO_MANY_REQUESTS.value()),
