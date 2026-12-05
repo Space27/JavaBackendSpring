@@ -19,7 +19,7 @@ FROM alpine:3.25
 
 ARG BUILD_PATH=/opt/build
 ENV JAVA_HOME=/opt/jdk
-ENV PATH "${JAVA_HOME}/bin:${PATH}"
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
 
 RUN addgroup nonrootgroup; adduser  --ingroup nonrootgroup --disabled-password nonroot
 USER nonroot

@@ -25,7 +25,7 @@ flowchart LR
     Scrapper -- " Scheduled Polling " --> Ext["GitHub & StackOverflow API"]
     Scrapper -. " HTTP POST /updates " .-> Bot
     Scrapper -- " Kafka (link-update) " --> Kafka["Apache Kafka"]
-    Kafka -- " Consumer + DLQ (-dlq) " --> Bot
+    Kafka -- " Consumer + DLQ " --> Bot
     Prom["Prometheus (:9090)"] -- " scrape /metrics " --> Bot
     Prom -- " scrape /metrics " --> Scrapper
     Grafana["Grafana (:3000)"] --> Prom
