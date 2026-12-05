@@ -2,6 +2,7 @@
 
 [![Bot Build](https://github.com/Space27/JavaBackendSpring/actions/workflows/bot.yml/badge.svg)](https://github.com/Space27/JavaBackendSpring/actions/workflows/bot.yml)
 [![Scrapper Build](https://github.com/Space27/JavaBackendSpring/actions/workflows/scrapper.yml/badge.svg)](https://github.com/Space27/JavaBackendSpring/actions/workflows/scrapper.yml)
+[![Smoke Test](https://github.com/Space27/JavaBackendSpring/actions/workflows/smoke.yml/badge.svg)](https://github.com/Space27/JavaBackendSpring/actions/workflows/smoke.yml)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-3-6DB33F?logo=springboot&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
