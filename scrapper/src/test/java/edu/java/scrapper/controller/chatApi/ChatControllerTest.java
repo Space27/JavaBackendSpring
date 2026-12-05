@@ -11,9 +11,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import static org.mockito.ArgumentMatchers.any;
@@ -28,7 +28,7 @@ class ChatControllerTest {
     @Autowired
     MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     TgChatService chatService;
 
     @Test
@@ -118,8 +118,8 @@ class ChatControllerTest {
     void endpoint_shouldReturnTooManyRequestsForSeveralRequests() throws Exception {
         for (int i = 0; i < 20; ++i) {
             mockMvc.perform(post("/tg-chat/1")
-                    .remoteAddress("139.56.211.186")
-                    .accept(MediaType.APPLICATION_JSON));
+                .remoteAddress("139.56.211.186")
+                .accept(MediaType.APPLICATION_JSON));
         }
 
         mockMvc.perform(post("/tg-chat/1")

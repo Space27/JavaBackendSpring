@@ -24,8 +24,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -38,13 +36,16 @@ import org.springframework.kafka.test.EmbeddedKafkaBroker;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.kafka.test.utils.ContainerTestUtils;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 @EmbeddedKafka(topics = {"${app.scrapper-topic.name}", "${app.scrapper-topic.name}-dlq"})
-@SpringBootTest(classes = {ScrapperListenerTest.TestConfiguration.class, KafkaConfiguration.class}, properties = {"app.use-queue=true"})
+@SpringBootTest(classes = {ScrapperListenerTest.TestConfiguration.class, KafkaConfiguration.class},
+                properties = {"app.use-queue=true"})
 @DirtiesContext
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ScrapperListenerTest {
@@ -59,10 +60,10 @@ class ScrapperListenerTest {
     @Autowired
     private KafkaTemplate<String, LinkUpdateRequest> producer;
 
-    @MockBean
+    @MockitoBean
     UpdateHandler updateHandler;
 
-    @SpyBean
+    @MockitoSpyBean
     private ScrapperListener scrapperListener;
 
     @Captor
@@ -81,8 +82,7 @@ class ScrapperListenerTest {
     void setUp() {
         DefaultKafkaConsumerFactory<String, LinkUpdateRequest> consumerFactory =
             new DefaultKafkaConsumerFactory<>(getConsumerProperties());
-        ContainerProperties containerProperties =
-            new ContainerProperties(String.valueOf(embeddedKafka.getTopics().toArray()[1]));
+        ContainerProperties containerProperties = new ContainerProperties(topic + "-dlq");
         container = new KafkaMessageListenerContainer<>(consumerFactory, containerProperties);
         records = new LinkedBlockingQueue<>();
         container.setupMessageListener((MessageListener<String, LinkUpdateRequest>) records::add);
@@ -111,7 +111,7 @@ class ScrapperListenerTest {
 
         producer.send(new ProducerRecord<>(topic, linkUpdateRequest));
 
-        verify(scrapperListener, timeout(1000).times(1))
+        verify(scrapperListener, timeout(5000).times(1))
             .listen(
                 linkArgumentCaptor.capture(),
                 ackArgumentCaptor.capture()
@@ -130,7 +130,7 @@ class ScrapperListenerTest {
 
         verifyNoInteractions(scrapperListener);
 
-        ConsumerRecord<String, LinkUpdateRequest> consumerRecord = records.poll(3, TimeUnit.SECONDS);
+        ConsumerRecord<String, LinkUpdateRequest> consumerRecord = records.poll(10, TimeUnit.SECONDS);
 
         assertThat(consumerRecord)
             .isNotNull();

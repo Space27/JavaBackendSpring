@@ -32,7 +32,7 @@ public class HelpCommand implements Command {
             .map(command -> command.command() + " - " + command.description())
             .collect(Collectors.joining("\n"));
 
-        return new SendMessage(chat.id(), message)
+        return new SendMessage(chat.id().longValue(), message)
             .parseMode(ParseMode.Markdown);
     }
 

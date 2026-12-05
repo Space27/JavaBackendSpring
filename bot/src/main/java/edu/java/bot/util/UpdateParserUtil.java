@@ -1,5 +1,6 @@
 package edu.java.bot.util;
 
+import com.pengrad.telegrambot.model.LinkPreviewOptions;
 import com.pengrad.telegrambot.model.request.ParseMode;
 import com.pengrad.telegrambot.request.SendMessage;
 import edu.java.bot.controller.request.LinkUpdateRequest;
@@ -13,7 +14,7 @@ public class UpdateParserUtil {
     public List<SendMessage> toRequestList(LinkUpdateRequest linkUpdateRequest) {
         List<SendMessage> requests = new ArrayList<>();
 
-        for (Long chatID : linkUpdateRequest.tgChatIds()) {
+        for (long chatID : linkUpdateRequest.tgChatIds()) {
             String message = String.format(
                 "*Пришло обновление!*\n\nСсылка: %s\n%s",
                 linkUpdateRequest.url(),
@@ -22,7 +23,7 @@ public class UpdateParserUtil {
 
             requests.add(new SendMessage(chatID, message)
                 .parseMode(ParseMode.Markdown)
-                .disableWebPagePreview(true));
+                .linkPreviewOptions(new LinkPreviewOptions().isDisabled(true)));
         }
 
         return requests;
