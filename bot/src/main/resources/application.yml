@@ -18,7 +18,7 @@ app:
 
 api:
   scrapper:
-    baseurl: http://localhost:8080
+    baseurl: ${SCRAPPER_BASE_URL:http://localhost:8080}
 
 spring:
   application:
@@ -28,7 +28,7 @@ spring:
   liquibase:
     enabled: false
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
       group-id: "link-update-1"
       auto-offset-reset: earliest
@@ -75,7 +75,7 @@ springdoc:
     path: '/swagger-ui'
     configUrl: '/api-docs/swagger-config'
     urls:
-      - name: My Custom API
+      - name: Bot API
         url: '/api-docs'
 
 management:
@@ -99,15 +99,3 @@ management:
       enabled: true
     prometheus:
       enabled: true
-
----
-spring:
-  config:
-    activate:
-      on-profile: docker
-  kafka:
-    bootstrap-servers: host.docker.internal:29092
-
-api:
-  scrapper:
-    baseurl: http://host.docker.internal:8080

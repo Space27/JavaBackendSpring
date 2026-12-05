@@ -10,6 +10,7 @@ on:
       - scrapper/**
       - scrapper-jooq/**
       - migrations/**
+      - migrations.Dockerfile
       - scrapper.Dockerfile
   pull_request:
     paths:
@@ -18,6 +19,7 @@ on:
       - scrapper/**
       - scrapper-jooq/**
       - migrations/**
+      - migrations.Dockerfile
       - scrapper.Dockerfile
 
 env:
@@ -70,7 +72,7 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
 
-      - name: Build and push Docker image
+      - name: Build and push Scrapper Docker image
         uses: docker/build-push-action@v7
         with:
           context: ./
@@ -78,6 +80,21 @@ jobs:
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Extract metadata (tags, labels) for Migrations Docker
+        id: meta-migrations
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}/migrations
+
+      - name: Build and push Migrations Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./
+          file: ./migrations.Dockerfile
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+          tags: ${{ steps.meta-migrations.outputs.tags }}
+          labels: ${{ steps.meta-migrations.outputs.labels }}
 
   checkstyle:
     name: checkstyle
